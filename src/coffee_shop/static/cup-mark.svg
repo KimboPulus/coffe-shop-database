@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Coffee cup mark">
+  <rect width="160" height="160" rx="28" fill="#dff1e7"/>
+  <path d="M46 70h58v26c0 18-13 32-29 32S46 114 46 96V70Z" fill="#fffdfa" stroke="#5b3825" stroke-width="8"/>
+  <path d="M104 78h10c10 0 18 8 18 18s-8 18-18 18h-11" fill="none" stroke="#5b3825" stroke-width="8"/>
+  <path d="M37 132h80" stroke="#5b3825" stroke-width="8" stroke-linecap="round"/>
+  <path d="M63 51c-8-9 8-12 0-22M80 51c-8-9 8-12 0-22M97 51c-8-9 8-12 0-22" fill="none" stroke="#1f766f" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="54" cy="52" r="6" fill="#d35f4b"/>
+  <circle cx="110" cy="46" r="5" fill="#c9902f"/>
+</svg>

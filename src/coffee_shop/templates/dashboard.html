@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coffee Shop Database</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="{{ url_for('static', path='/cup-mark.svg') }}" alt="" class="brand-mark">
+          <div>
+            <p class="eyebrow">Inventory and sales</p>
+            <h1>Coffee Shop Database</h1>
+          </div>
+        </div>
+        <form class="sale-form" method="post" action="/sales">
+          <label>
+            <span>Drink</span>
+            <select name="product_name">
+              {% for product in products %}
+                <option value="{{ product.name }}">{{ product.name }} - ${{ "%.2f"|format(product.price) }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            <span>Qty</span>
+            <input name="quantity" type="number" min="1" value="1">
+          </label>
+          <label>
+            <span>Barista</span>
+            <input name="barista" value="Mina">
+          </label>
+          <input name="channel" type="hidden" value="counter">
+          <button type="submit">Log sale</button>
+        </form>
+      </header>
+
+      <section class="metrics" aria-label="Daily sales summary">
+        <article class="metric revenue">
+          <span>Revenue today</span>
+          <strong>${{ "%.2f"|format(daily.revenue or 0) }}</strong>
+        </article>
+        <article class="metric">
+          <span>Drinks sold</span>
+          <strong>{{ daily.drinks_sold or 0 }}</strong>
+        </article>
+        <article class="metric">
+          <span>Gross profit</span>
+          <strong>${{ "%.2f"|format(daily.gross_profit or 0) }}</strong>
+        </article>
+        <article class="metric">
+          <span>Margin</span>
+          <strong>{{ daily.gross_margin_percent or 0 }}%</strong>
+        </article>
+      </section>
+
+      <section class="dashboard-grid">
+        <section class="panel menu-panel">
+          <div class="panel-heading">
+            <h2>Menu mix</h2>
+            <p>Best sellers ranked by cups sold.</p>
+          </div>
+          <div class="menu-list">
+            {% for row in menu_mix %}
+              <div class="menu-row">
+                <div>
+                  <strong>{{ row.product_name }}</strong>
+                  <span>{{ row.category }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: {{ [row.drinks_sold * 4, 100]|min }}%"></div>
+                </div>
+                <div class="row-numbers">
+                  <strong>{{ row.drinks_sold }}</strong>
+                  <span>${{ "%.2f"|format(row.revenue) }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="panel alert-panel">
+          <div class="panel-heading">
+            <h2>Open alerts</h2>
+            <p>Raised by the inventory trigger.</p>
+          </div>
+          {% if alerts %}
+            <ul class="alerts">
+              {% for alert in alerts %}
+                <li>
+                  <strong>{{ alert.name }}</strong>
+                  <span>{{ alert.message }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-state">No low-stock alerts right now.</p>
+          {% endif %}
+        </section>
+
+        <section class="panel inventory-panel">
+          <div class="panel-heading">
+            <h2>Inventory shelf</h2>
+            <p>Live quantities after recipe triggers run.</p>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>On hand</th>
+                <th>Threshold</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in inventory %}
+                <tr>
+                  <td>{{ item.name }}</td>
+                  <td>{{ "%.3f"|format(item.quantity_on_hand) }} {{ item.unit }}</td>
+                  <td>{{ "%.3f"|format(item.reorder_threshold) }}</td>
+                  <td><span class="state {{ item.stock_state }}">{{ item.stock_state }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel recent-panel">
+          <div class="panel-heading">
+            <h2>Recent tickets</h2>
+            <p>Orders grouped from the sales tables.</p>
+          </div>
+          <div class="tickets">
+            {% for sale in recent_sales %}
+              <div class="ticket">
+                <strong>#{{ sale.sale_id }} by {{ sale.barista }}</strong>
+                <span>{{ sale.drinks_sold }} drinks via {{ sale.channel }}</span>
+                <b>${{ "%.2f"|format(sale.revenue) }}</b>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
