@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: coffee_app
+          POSTGRES_PASSWORD: coffee_app_password
+          POSTGRES_DB: coffee_shop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coffee_app -d coffee_shop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://coffee_app:coffee_app_password@localhost:5432/coffee_shop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Exercise setup script without reset
+        run: python scripts/setup_database.py
