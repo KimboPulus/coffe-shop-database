@@ -94,6 +94,8 @@ loads the schema before each test, and checks the setup script separately.
 - `inventory_low_stock_alert_after_update` trigger creates a stock alert when an item crosses its reorder threshold.
 - `daily_sales_summary`, `menu_mix_summary`, and `inventory_snapshot` views keep the reporting queries readable.
 - The app does not calculate stock burn-down in Python. It inserts a sale, and PostgreSQL handles the inventory side effects inside the same transaction.
+- POS writes accept a stable `request_id`. PostgreSQL transaction-scoped advisory lock serializes retries; repeated identical request returns original sale, while changed payload is rejected. This prevents double inventory consumption after client timeout.
+- Portable PostgreSQL scripts accept `COFFEE_POSTGRES_BIN` and `COFFEE_POSTGRES_DATA`; defaults still use workspace-local `.tools`.
 
 ## Example queries
 
