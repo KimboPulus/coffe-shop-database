@@ -84,6 +84,10 @@ Run tests:
 .\.venv\Scripts\pytest
 ```
 
+Tests require PostgreSQL because they verify real trigger and transaction
+behavior; no database mock is used. CI creates a fresh PostgreSQL 18 service,
+loads the schema before each test, and checks the setup script separately.
+
 ## Database highlights
 
 - `sale_items_after_insert` trigger subtracts recipe ingredients whenever a drink is sold.
