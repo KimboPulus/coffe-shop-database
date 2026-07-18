@@ -89,3 +89,30 @@ def test_insufficient_inventory_rolls_back_sale() -> None:
 
     assert after_sales == before_sales
     assert oat_milk == Decimal("0.100")
+
+
+def test_retried_sale_is_idempotent() -> None:
+    first = record_sale(
+        "Espresso", quantity=2, barista="Test", request_id="pos-request-001"
+    )
+    second = record_sale(
+        "Espresso", quantity=2, barista="Test", request_id="pos-request-001"
+    )
+
+    with connect() as conn:
+        matching_sales = conn.execute(
+            "SELECT COUNT(*) AS count FROM sales WHERE request_id = %s;",
+            ("pos-request-001",),
+        ).fetchone()["count"]
+
+    assert first.sale_id == second.sale_id
+    assert first.replayed is False
+    assert second.replayed is True
+    assert matching_sales == 1
+
+
+def test_request_id_cannot_be_reused_for_changed_sale() -> None:
+    record_sale("Espresso", quantity=1, barista="Test", request_id="pos-request-002")
+
+    with pytest.raises(ValueError, match="different sale"):
+        record_sale("Espresso", quantity=2, barista="Test", request_id="pos-request-002")

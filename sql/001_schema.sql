@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS sales (
     notes TEXT
 );
 
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS request_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sales_request_id ON sales(request_id) WHERE request_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS sale_items (
     sale_item_id BIGSERIAL PRIMARY KEY,
     sale_id BIGINT NOT NULL REFERENCES sales(sale_id) ON DELETE CASCADE,

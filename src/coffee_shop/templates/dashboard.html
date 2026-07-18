@@ -17,6 +17,7 @@
           </div>
         </div>
         <form class="sale-form" method="post" action="/sales">
+          <input name="request_id" type="hidden" value="{{ request_id }}">
           <label>
             <span>Drink</span>
             <select name="product_name">

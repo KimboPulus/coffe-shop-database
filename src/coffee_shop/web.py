@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import uuid4
 
 import uvicorn
 from fastapi import FastAPI, Form, Request
@@ -25,7 +26,7 @@ def home(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
-        context=snapshot,
+        context={**snapshot, "request_id": uuid4().hex},
     )
 
 
@@ -47,8 +48,15 @@ def create_sale(
     quantity: int = Form(1),
     barista: str = Form("House"),
     channel: str = Form("counter"),
+    request_id: str = Form(...),
 ) -> RedirectResponse:
-    record_sale(product_name, quantity=quantity, barista=barista, channel=channel)
+    record_sale(
+        product_name,
+        quantity=quantity,
+        barista=barista,
+        channel=channel,
+        request_id=request_id,
+    )
     return RedirectResponse("/", status_code=303)
 
 

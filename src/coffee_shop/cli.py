@@ -26,12 +26,20 @@ def sale(
     quantity: int = typer.Option(1, "--quantity", "-q", min=1),
     barista: str = typer.Option("House", "--barista", "-b"),
     channel: str = typer.Option("counter", "--channel", "-c"),
+    request_id: str | None = typer.Option(None, "--request-id", help="Stable key used when retrying a POS request."),
 ) -> None:
     """Record a sale and let PostgreSQL subtract recipe ingredients."""
-    result = record_sale(product_name, quantity=quantity, barista=barista, channel=channel)
+    result = record_sale(
+        product_name,
+        quantity=quantity,
+        barista=barista,
+        channel=channel,
+        request_id=request_id,
+    )
+    replay_label = " [yellow](replayed)[/yellow]" if result.replayed else ""
     console.print(
         f"[green]Sale #{result.sale_id}[/green]: {result.quantity} x {result.product_name} "
-        f"for ${result.revenue:.2f} (${result.gross_profit:.2f} gross profit)"
+        f"for ${result.revenue:.2f} (${result.gross_profit:.2f} gross profit){replay_label}"
     )
 
 

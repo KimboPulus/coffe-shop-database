@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
+import re
 from typing import Any
+from uuid import uuid4
 
 import psycopg
 from psycopg.rows import dict_row
@@ -23,6 +25,7 @@ class SaleResult:
     quantity: int
     revenue: Decimal
     gross_profit: Decimal
+    replayed: bool
 
 
 def connect() -> psycopg.Connection:
@@ -121,12 +124,21 @@ def record_sale(
     quantity: int = 1,
     barista: str = "House",
     channel: str = "counter",
+    request_id: str | None = None,
 ) -> SaleResult:
     if quantity < 1:
         raise ValueError("quantity must be at least 1")
+    request_id = request_id or uuid4().hex
+    if re.fullmatch(r"[A-Za-z0-9._:-]{8,64}", request_id) is None:
+        raise ValueError("request_id must contain 8-64 safe characters")
+    barista = barista.strip() or "House"
 
     with connect() as conn:
         with conn.transaction():
+            conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0));",
+                (request_id,),
+            )
             product = conn.execute(
                 """
                 SELECT product_id, name
@@ -139,39 +151,63 @@ def record_sale(
             if product is None:
                 raise ValueError(f"No active menu item named {product_name!r}")
 
-            sale = conn.execute(
+            existing = conn.execute(
                 """
-                INSERT INTO sales (barista, channel)
-                VALUES (%s, %s)
-                RETURNING sale_id;
+                SELECT sip.sale_id, sip.product_name, sip.quantity, sip.line_total,
+                       sip.gross_profit, sip.barista, sip.channel
+                FROM sale_item_profit sip
+                JOIN sales s ON s.sale_id = sip.sale_id
+                WHERE s.request_id = %s;
                 """,
-                (barista, channel),
+                (request_id,),
             ).fetchone()
+            if existing is not None:
+                same_request = (
+                    existing["product_name"].casefold() == product["name"].casefold()
+                    and existing["quantity"] == quantity
+                    and existing["barista"] == barista
+                    and existing["channel"] == channel
+                )
+                if not same_request:
+                    raise ValueError("request_id was already used for a different sale")
+                summary = existing
+                replayed = True
+            else:
+                sale = conn.execute(
+                    """
+                    INSERT INTO sales (barista, channel, request_id)
+                    VALUES (%s, %s, %s)
+                    RETURNING sale_id;
+                    """,
+                    (barista, channel, request_id),
+                ).fetchone()
 
-            sale_id = sale["sale_id"]
-            conn.execute(
-                """
-                INSERT INTO sale_items (sale_id, product_id, quantity)
-                VALUES (%s, %s, %s);
-                """,
-                (sale_id, product["product_id"], quantity),
-            )
+                sale_id = sale["sale_id"]
+                conn.execute(
+                    """
+                    INSERT INTO sale_items (sale_id, product_id, quantity)
+                    VALUES (%s, %s, %s);
+                    """,
+                    (sale_id, product["product_id"], quantity),
+                )
 
-            summary = conn.execute(
-                """
-                SELECT product_name, quantity, line_total, gross_profit
-                FROM sale_item_profit
-                WHERE sale_id = %s;
-                """,
-                (sale_id,),
-            ).fetchone()
+                summary = conn.execute(
+                    """
+                    SELECT sale_id, product_name, quantity, line_total, gross_profit
+                    FROM sale_item_profit
+                    WHERE sale_id = %s;
+                    """,
+                    (sale_id,),
+                ).fetchone()
+                replayed = False
 
     return SaleResult(
-        sale_id=sale_id,
+        sale_id=summary["sale_id"],
         product_name=summary["product_name"],
         quantity=summary["quantity"],
         revenue=summary["line_total"],
         gross_profit=summary["gross_profit"],
+        replayed=replayed,
     )
 
 
